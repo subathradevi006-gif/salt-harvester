@@ -1,0 +1,169 @@
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Salt Harvester Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;background:#f4f9ff;color:#102a43}
+.app{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#082b4c;color:white;padding:24px 16px;position:fixed;inset:0 auto 0 0}
+.logo{font-size:20px;font-weight:800;margin-bottom:35px;line-height:1.25}
+.logo span{color:#39bdf8}
+.nav button{width:100%;border:0;background:transparent;color:#dbeafe;text-align:left;padding:13px 14px;border-radius:10px;margin:4px 0;font-size:15px;cursor:pointer}
+.nav button:hover,.nav button.active{background:#124d77;color:white}
+.main{margin-left:245px;width:calc(100% - 245px);padding:24px 30px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.topbar h1{font-size:28px}
+.topbar p{color:#66809a;margin-top:5px}
+.status{display:flex;align-items:center;gap:8px;background:white;padding:10px 15px;border-radius:12px;box-shadow:0 4px 15px #0b3a5d12}
+.dot{width:10px;height:10px;border-radius:50%;background:#18b979}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+.card{background:white;border-radius:15px;padding:20px;box-shadow:0 5px 18px #0b3a5d12}
+.card small{color:#70859a}.value{font-size:28px;font-weight:800;margin-top:8px}.unit{font-size:13px;color:#66809a}
+.green{color:#0caa6b}.blue{color:#1685d7}.orange{color:#e98b17}.red{color:#e04444}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:18px}
+.panel{background:white;border-radius:15px;padding:20px;box-shadow:0 5px 18px #0b3a5d12;margin-bottom:18px}
+.panel h2{font-size:18px;margin-bottom:16px}
+.machine{height:245px;border-radius:12px;background:linear-gradient(135deg,#dff4ff,#eef8fd);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.machine img{width:90%;height:90%;object-fit:contain}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.controls button{padding:13px;border:0;border-radius:9px;background:#0d76b5;color:white;font-weight:700;cursor:pointer}
+.controls button.secondary{background:#dfeef8;color:#124d77}.controls button.danger{background:#d94141}
+.mode{display:flex;gap:8px}.mode button{flex:1;padding:11px;border:1px solid #b8cede;background:white;border-radius:9px;cursor:pointer}.mode button.selected{background:#0d76b5;color:white}
+.metric{margin:13px 0}.metric-head{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}.bar{height:9px;background:#e5edf3;border-radius:20px;overflow:hidden}.fill{height:100%;background:#1597d4;border-radius:20px}
+.alert{padding:12px;border-radius:10px;background:#fff4df;color:#9a5a00;margin-top:12px;font-size:14px}
+.table{width:100%;border-collapse:collapse}.table td{padding:10px 4px;border-bottom:1px solid #edf2f6;font-size:14px}.ok{color:#0caa6b;font-weight:700}
+.footer-nav{display:none}
+@media(max-width:900px){.sidebar{width:190px}.main{margin-left:190px;width:calc(100% - 190px);padding:18px}.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+@media(max-width:600px){.sidebar{display:none}.main{margin:0;width:100%;padding:15px 15px 80px}.cards{grid-template-columns:1fr 1fr}.topbar h1{font-size:22px}.status{font-size:12px}.footer-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#082b4c;padding:8px;z-index:5;justify-content:space-around}.footer-nav button{background:none;border:0;color:white;font-size:11px}.controls{grid-template-columns:1fr 1fr}.machine{height:190px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="logo">SMART <span>SALT</span><br>HARVESTER</div>
+  <div class="nav">
+    <button class="active" onclick="showSection('dashboard')">🏠 Dashboard</button>
+    <button onclick="showSection('monitor')">📡 Live Monitor</button>
+    <button onclick="showSection('navigation')">📍 Navigation</button>
+    <button onclick="showSection('operations')">⚙️ Operations</button>
+    <button onclick="showSection('reports')">📊 Reports</button>
+    <button onclick="showSection('maintenance')">🔧 Maintenance</button>
+    <button onclick="showSection('settings')">⚙️ Settings</button>
+  </div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+  <div><h1 id="pageTitle">Dashboard</h1><p>Smart Semi-Autonomous Salt Harvester</p></div>
+  <div class="status"><span class="dot"></span><b id="machineStatus">ACTIVE</b></div>
+</header>
+
+<section id="dashboard">
+<div class="cards">
+  <div class="card"><small>Battery</small><div class="value green" id="battery">85%</div><div class="unit">Power available</div></div>
+  <div class="card"><small>Salt Collected</small><div class="value blue" id="salt">1,250 kg</div><div class="unit">Today's production</div></div>
+  <div class="card"><small>Operating Time</small><div class="value orange" id="hours">4.6 hrs</div><div class="unit">Current session</div></div>
+  <div class="card"><small>Speed</small><div class="value">2.6 <span class="unit">km/h</span></div><div class="unit">Moving speed</div></div>
+</div>
+
+<div class="grid">
+<div>
+<div class="panel">
+<h2>Machine Overview</h2>
+<div class="machine">
+<img src="https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1000&q=80" alt="Salt harvesting machine prototype">
+</div>
+</div>
+<div class="panel">
+<h2>Quick Controls</h2>
+<div class="controls">
+<button onclick="startMachine()">▶ Start</button>
+<button class="secondary" onclick="pauseMachine()">⏸ Pause</button>
+<button class="secondary" onclick="returnBase()">⌂ Return Base</button>
+<button class="danger" onclick="emergencyStop()">⛔ Emergency Stop</button>
+<button class="secondary" onclick="changeMode('Manual')">Manual</button>
+<button class="secondary" onclick="changeMode('Semi-Auto')">Semi-Auto</button>
+</div>
+</div>
+</div>
+
+<div>
+<div class="panel">
+<h2>Live Machine Data</h2>
+<div class="metric"><div class="metric-head"><span>Collection Bin</span><b>65%</b></div><div class="bar"><div class="fill" style="width:65%"></div></div></div>
+<div class="metric"><div class="metric-head"><span>Scraping Depth</span><b>5.2 cm</b></div><div class="bar"><div class="fill" style="width:52%"></div></div></div>
+<div class="metric"><div class="metric-head"><span>Motor Load</span><b>48%</b></div><div class="bar"><div class="fill" style="width:48%"></div></div></div>
+<div class="metric"><div class="metric-head"><span>Solar Charging</span><b>320 W</b></div><div class="bar"><div class="fill" style="width:70%"></div></div></div>
+<div class="alert">⚠️ Collection bin is approaching 70%. Consider returning to base.</div>
+</div>
+
+<div class="panel">
+<h2>System Overview</h2>
+<table class="table">
+<tr><td>Adaptive Scraper</td><td class="ok">✓ Normal</td></tr>
+<tr><td>Conveyor</td><td class="ok">✓ Running</td></tr>
+<tr><td>Depth Sensor</td><td class="ok">✓ Connected</td></tr>
+<tr><td>GNSS Navigation</td><td class="ok">✓ Connected</td></tr>
+<tr><td>Battery System</td><td class="ok">✓ Normal</td></tr>
+</table>
+</div>
+</div>
+</div>
+</section>
+
+<section id="monitor" style="display:none"><div class="panel"><h2>📡 Live Monitor</h2><p>Machine telemetry is simulated for this prototype.</p><br><div class="cards"><div class="card"><small>Motor RPM</small><div class="value">1,240</div></div><div class="card"><small>Temperature</small><div class="value">38°C</div></div><div class="card"><small>GPS Accuracy</small><div class="value">±2 m</div></div><div class="card"><small>Signal</small><div class="value green">Strong</div></div></div></div></section>
+
+<section id="navigation" style="display:none"><div class="panel"><h2>📍 Navigation</h2><div class="machine"><div style="text-align:center"><div style="font-size:60px">🗺️</div><b>Salt Pan — Sector 3</b><p>Current route: 1.8 km remaining</p></div></div></div></section>
+
+<section id="operations" style="display:none"><div class="panel"><h2>⚙️ Operations</h2><p style="margin-bottom:15px">Select operating mode:</p><div class="mode"><button onclick="changeMode('Manual')">Manual</button><button class="selected" onclick="changeMode('Semi-Auto')">Semi-Auto</button><button onclick="changeMode('Auto')">Auto</button></div><br><div class="controls"><button onclick="startMachine()">▶ Start</button><button class="secondary" onclick="pauseMachine()">⏸ Pause</button><button class="danger" onclick="emergencyStop()">⛔ Emergency Stop</button></div><br><b>Current Mode: <span id="modeText">Semi-Auto</span></b></div></section>
+
+<section id="reports" style="display:none"><div class="panel"><h2>📊 Harvest Report</h2><div class="cards"><div class="card"><small>Total Salt</small><div class="value">1,250 kg</div></div><div class="card"><small>Efficiency</small><div class="value green">92%</div></div><div class="card"><small>Distance</small><div class="value">12.4 km</div></div><div class="card"><small>Energy Used</small><div class="value">8.2 kWh</div></div></div></div></section>
+
+<section id="maintenance" style="display:none"><div class="panel"><h2>🔧 Maintenance</h2><table class="table"><tr><td>Drive Motors</td><td class="ok">✓ Good</td></tr><tr><td>Conveyor Belt</td><td class="ok">✓ Good</td></tr><tr><td>Scraper</td><td class="ok">✓ Good</td></tr><tr><td>Battery</td><td class="ok">✓ Good</td></tr><tr><td>Next Service</td><td>50 operating hours</td></tr></table></div></section>
+
+<section id="settings" style="display:none"><div class="panel"><h2>⚙️ Settings</h2><p>Operator: Project Demo</p><p style="margin-top:10px">Vehicle ID: SSH-001</p><p style="margin-top:10px">Communication: ESP32 / Wi-Fi</p></div></section>
+</main>
+</div>
+
+<div class="footer-nav">
+<button onclick="showSection('dashboard')">🏠<br>Home</button>
+<button onclick="showSection('monitor')">📡<br>Monitor</button>
+<button onclick="showSection('navigation')">📍<br>Map</button>
+<button onclick="showSection('operations')">⚙️<br>Control</button>
+</div>
+
+<script>
+const sections=['dashboard','monitor','navigation','operations','reports','maintenance','settings'];
+function showSection(name){
+  sections.forEach(s=>document.getElementById(s).style.display=s===name?'block':'none');
+  document.getElementById('pageTitle').textContent=name.charAt(0).toUpperCase()+name.slice(1);
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  const buttons=[...document.querySelectorAll('.nav button')];
+  const index=sections.indexOf(name);
+  if(index>=0 && buttons[index]) buttons[index].classList.add('active');
+}
+function setStatus(text, cls='green'){
+  const el=document.getElementById('machineStatus');
+  el.textContent=text;
+  el.style.color=cls==='red'?'#e04444':cls==='orange'?'#e98b17':'#0caa6b';
+}
+function startMachine(){setStatus('ACTIVE');alert('Machine started successfully.');}
+function pauseMachine(){setStatus('PAUSED','orange');alert('Machine paused.');}
+function returnBase(){setStatus('RETURNING','orange');alert('Return-to-base command sent.');}
+function emergencyStop(){setStatus('EMERGENCY STOP','red');alert('Emergency Stop activated!');}
+function changeMode(mode){
+ document.getElementById('modeText').textContent=mode;
+ document.querySelectorAll('.mode button').forEach(b=>b.classList.toggle('selected',b.textContent===mode));
+}
+</script>
+</body>
+</html>'''
+
+path = Path("/mnt/data/smart_salt_harvester_dashboard.html")
+path.write_text(html, encoding="utf-8")
+print(f"Created: {path}")
